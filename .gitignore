@@ -1,6 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
+node_modules/
 /node_modules
 /.pnp
 .pnp.*
@@ -12,10 +13,26 @@
 
 # testing
 /coverage
+.pytest_cache/
 
 # next.js
+.next/
 /.next/
 /out/
+
+# python & backend artifacts
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
 
 # production
 /build
@@ -30,8 +47,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files & secrets
+.env
+.env.*
+backend/.env
+BriefGenix-main/BriefGenix-main/backend/.env
+!.env.example
+!BriefGenix-main/BriefGenix-main/backend/.env.example
 
 # vercel
 .vercel

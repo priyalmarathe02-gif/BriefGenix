@@ -1,0 +1,1 @@
+"""BriefGenix backend application package."""
