@@ -198,7 +198,7 @@ export async function apiRequest<T>(
       error: {
         status: 0,
         code: "NETWORK_ERROR",
-        message: `Unable to reach the backend server at ${API_CONFIG.baseUrl}. Ensure the API service is running and CORS is enabled.`,
+        message: `Unable to reach the backend server at ${API_CONFIG.baseUrl || "this origin"}. Ensure the API service is running and CORS is enabled.`,
       },
     };
   } finally {

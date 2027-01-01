@@ -1,10 +1,11 @@
 """Application configuration loaded from environment variables."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -62,10 +63,48 @@ class Settings(BaseSettings):
     smtp_from_email: str = Field(default="", alias="SMTP_FROM_EMAIL")
     smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
 
+    @model_validator(mode="after")
+    def apply_vercel_defaults(self) -> "Settings":
+        """Apply safe serverless/PostgreSQL defaults when running on Vercel."""
+        if "DATABASE_URL" not in os.environ:
+            for candidate_var in ("POSTGRES_URL", "POSTGRES_PRISMA_URL", "POSTGRES_URL_NON_POOLING"):
+                candidate = os.getenv(candidate_var, "").strip()
+                if candidate:
+                    self.database_url = candidate
+                    break
+
+        if os.getenv("VERCEL") == "1":
+            if (
+                "DATABASE_URL" not in os.environ
+                and self.database_url == "sqlite:///./briefgenix.db"
+            ):
+                self.database_url = "sqlite:////tmp/briefgenix.db"
+            if "AUTH_COOKIE_SECURE" not in os.environ:
+                self.auth_cookie_secure = True
+            if "APP_ENV" not in os.environ and os.getenv("VERCEL_ENV") == "production":
+                self.app_env = "production"
+            if "DEBUG" not in os.environ:
+                self.debug = False
+            if "FRONTEND_BASE_URL" not in os.environ:
+                vercel_host = (
+                    os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+                    or os.getenv("VERCEL_URL", "").strip()
+                )
+                if vercel_host:
+                    self.frontend_base_url = f"https://{vercel_host}"
+        return self
+
     @property
     def cors_origins_list(self) -> list[str]:
-        """Return non-empty CORS origin strings from the comma-separated setting."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        """Return non-empty CORS origin strings including active Vercel hosts."""
+        origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.getenv(env_key, "").strip()
+            if host:
+                origin = host if host.startswith("http") else f"https://{host}"
+                if origin not in origins:
+                    origins.append(origin)
+        return origins
 
 
 @lru_cache

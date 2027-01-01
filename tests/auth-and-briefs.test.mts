@@ -7,6 +7,7 @@ import {
   getStoredToken,
   setStoredToken,
 } from "@/lib/api/client";
+import { isBackendConfigured, resolveApiBaseUrl } from "@/lib/api/config";
 import {
   evaluatePasswordCriteria,
   sanitizeInternalNextPath,
@@ -251,5 +252,53 @@ test("briefsService normalizes all 12 brief sections and exports real PDF respon
     }
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("resolveApiBaseUrl supports localhost dev, explicit URLs, and Vercel same-origin deployments", () => {
+  const prevApiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const prevWindow = globalThis.window;
+
+  try {
+    delete process.env.NEXT_PUBLIC_API_URL;
+    assert.equal(resolveApiBaseUrl(), "http://localhost:8000");
+
+    process.env.NEXT_PUBLIC_API_URL = "/";
+    assert.equal(resolveApiBaseUrl(), "");
+    assert.equal(isBackendConfigured(), true);
+
+    process.env.NEXT_PUBLIC_API_URL = "https://api.briefgenix.example/";
+    assert.equal(resolveApiBaseUrl(), "https://api.briefgenix.example");
+
+    delete process.env.NEXT_PUBLIC_API_URL;
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        localStorage: localStorageMock,
+        sessionStorage: sessionStorageMock,
+        location: { hostname: "briefgenix.vercel.app" },
+      },
+      configurable: true,
+    });
+    assert.equal(resolveApiBaseUrl(), "");
+
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        localStorage: localStorageMock,
+        sessionStorage: sessionStorageMock,
+        location: { hostname: "localhost" },
+      },
+      configurable: true,
+    });
+    assert.equal(resolveApiBaseUrl(), "http://localhost:8000");
+  } finally {
+    if (prevApiUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_API_URL;
+    } else {
+      process.env.NEXT_PUBLIC_API_URL = prevApiUrl;
+    }
+    Object.defineProperty(globalThis, "window", {
+      value: prevWindow,
+      configurable: true,
+    });
   }
 });

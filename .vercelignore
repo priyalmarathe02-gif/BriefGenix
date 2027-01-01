@@ -1,0 +1,16 @@
+.git
+.next
+node_modules
+.env
+.env.*
+BriefGenix-main/BriefGenix-main/backend/.env
+BriefGenix-main/BriefGenix-main/backend/.env.*
+BriefGenix-main/BriefGenix-main/backend/.venv
+BriefGenix-main/BriefGenix-main/backend/venv
+BriefGenix-main/BriefGenix-main/backend/*.db
+BriefGenix-main/BriefGenix-main/backend/.pytest_cache
+BriefGenix-main/BriefGenix-main/backend/tests
+tests
+**/__pycache__
+**/*.pyc
+*.tsbuildinfo

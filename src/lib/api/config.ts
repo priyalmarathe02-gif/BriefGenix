@@ -1,9 +1,25 @@
-const rawApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
 const projectsBasePath =
   process.env.NEXT_PUBLIC_PROJECTS_PATH?.trim() || "/api/projects";
 
+export function resolveApiBaseUrl(): string {
+  const rawApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (rawApiUrl) {
+    if (rawApiUrl === "/") return "";
+    return rawApiUrl.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined") {
+    const host = window.location?.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return "";
+    }
+  }
+  return "http://localhost:8000";
+}
+
 export const API_CONFIG = {
-  baseUrl: (rawApiUrl || "http://localhost:8000").replace(/\/+$/, ""),
+  get baseUrl(): string {
+    return resolveApiBaseUrl();
+  },
   timeoutMs: 35_000,
   endpoints: {
     health: "/api/health",
@@ -48,5 +64,5 @@ export const API_CONFIG = {
 } as const;
 
 export function isBackendConfigured(): boolean {
-  return API_CONFIG.baseUrl.length > 0;
+  return true;
 }

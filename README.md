@@ -469,6 +469,18 @@ Production deployment and environment-specific configuration are separate from t
 
 ---
 
+## Vercel Deployment (Full-Stack Next.js + FastAPI + Postgres)
+
+BriefGenix includes [`vercel.json`](vercel.json), [`api/index.py`](api/index.py), and [`requirements.txt`](requirements.txt) so the Next.js frontend and `/api/*` FastAPI backend deploy together on Vercel.
+
+Configure these environment variables in your Vercel Project Settings (Production / Preview):
+
+- `DATABASE_URL` (or `POSTGRES_URL` from Vercel Neon/Supabase Postgres integration) — required for persistent storage across serverless invocations
+- `AI_PROVIDER=gemini` and `GEMINI_API_KEY` — required for live AI requirement analysis
+- Optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` — for password-reset emails
+
+---
+
 ## Repository
 
 **GitHub:** [BriefGenix](https://github.com/priyalmarathe02-gif/BriefGenix)

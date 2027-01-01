@@ -7,7 +7,9 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
+from app.core.config import Settings
 from app.db import build_engine, init_db
+from app.db.session import normalize_database_url
 from app.models import (
     Brief,
     ClientRequest,
@@ -332,3 +334,41 @@ def test_persistence_across_engine_restart(db_path: Path) -> None:
             assert loaded.requests[0].original_text == "Exact original text preserved verbatim.\nLine 2."
     finally:
         engine_2.dispose()
+
+
+def test_normalize_database_url_and_vercel_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Postgres URLs normalize to psycopg v3 and Vercel env defaults apply cleanly."""
+    assert (
+        normalize_database_url("postgres://user:pass@host/db?sslmode=require")
+        == "postgresql+psycopg://user:pass@host/db?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert normalize_database_url("sqlite:///./briefgenix.db") == "sqlite:///./briefgenix.db"
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("VERCEL_URL", "briefgenix-demo.vercel.app")
+    for key in (
+        "DATABASE_URL",
+        "APP_ENV",
+        "DEBUG",
+        "AUTH_COOKIE_SECURE",
+        "FRONTEND_BASE_URL",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("POSTGRES_URL", "postgres://neon:secret@ep-demo.aws.neon.tech/neondb")
+
+    vercel_settings = Settings(_env_file=None)
+    assert vercel_settings.database_url == "postgres://neon:secret@ep-demo.aws.neon.tech/neondb"
+    assert vercel_settings.auth_cookie_secure is True
+    assert vercel_settings.app_env == "production"
+    assert vercel_settings.debug is False
+    assert "https://briefgenix-demo.vercel.app" in vercel_settings.cors_origins_list
+    assert vercel_settings.frontend_base_url == "https://briefgenix-demo.vercel.app"
