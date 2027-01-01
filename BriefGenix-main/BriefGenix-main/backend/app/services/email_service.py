@@ -19,7 +19,7 @@ class EmailSender(Protocol):
     """Interface for sending transactional authentication emails."""
 
     def ensure_configured(self) -> None:
-        """Raise an explicit service error when email delivery is not configured."""
+        """Raise an explicit service error when email delivery is unavailable."""
 
     def send_password_reset_email(
         self,
@@ -33,12 +33,20 @@ class EmailSender(Protocol):
 
 
 class SmtpEmailSender:
-    """Real SMTP email sender backed by Python's `smtplib`."""
+    """Real SMTP email sender backed by Python's smtplib."""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
     def ensure_configured(self) -> None:
+        # Explicit opt-in guard: credentials alone must never enable delivery.
+        if not self._settings.smtp_enabled:
+            raise AppError(
+                "Password reset email delivery is currently disabled.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                code="email_delivery_unavailable",
+            )
+
         if not self._settings.smtp_host.strip() or not self._settings.smtp_from_email.strip():
             raise AppError(
                 "Password recovery email transport is not configured on the backend. "
@@ -55,6 +63,7 @@ class SmtpEmailSender:
         reset_url: str,
         expires_minutes: int,
     ) -> None:
+        # This guard runs before any network connection is opened.
         self.ensure_configured()
 
         msg = EmailMessage()

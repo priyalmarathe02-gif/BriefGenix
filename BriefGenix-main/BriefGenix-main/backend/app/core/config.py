@@ -55,9 +55,10 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool = Field(default=False, alias="AUTH_COOKIE_SECURE")
     frontend_base_url: str = Field(default="http://localhost:3000", alias="FRONTEND_BASE_URL")
 
-    # Outbound Email / SMTP (for password reset links)
+    # Outbound Email / SMTP. Delivery is opt-in and disabled by default.
+    smtp_enabled: bool = Field(default=False, alias="SMTP_ENABLED")
     smtp_host: str = Field(default="", alias="SMTP_HOST")
-    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_port: int = Field(default=587, ge=1, le=65535, alias="SMTP_PORT")
     smtp_user: str = Field(default="", alias="SMTP_USER")
     smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
     smtp_from_email: str = Field(default="", alias="SMTP_FROM_EMAIL")
